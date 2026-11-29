@@ -1,15 +1,14 @@
 import sys
-from collections.abc import Callable
 from typing import Annotated, Final, Literal, assert_never
 
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from embedding_batches import Encoder
+
 MODEL: Final = "microsoft/harrier-oss-v1-0.6b"
-MAX_TOKENS: Final = 512
-Text = Annotated[str, Field(strict=True, min_length=1, max_length=32768)]
-Encoder = Callable[[list[str], int], tuple[list[list[float]], int]]
+Text = Annotated[str, Field(strict=True, min_length=1)]
 
 
 class UnsupportedPlatformError(RuntimeError):
@@ -53,8 +52,8 @@ async def embeddings(request: EmbeddingRequest) -> JSONResponse:
             texts = batch
         case unreachable:
             assert_never(unreachable)
-    # Run one GPU batch at a time in this server process.
-    vectors, tokens = encode(texts, MAX_TOKENS)
+    # Run GPU batches serially in this server process.
+    vectors, tokens = encode(texts)
     return JSONResponse({
         "object": "list",
         "model": MODEL,

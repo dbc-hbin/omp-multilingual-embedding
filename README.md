@@ -93,4 +93,4 @@ curl -fsS http://127.0.0.1:8318/v1/models
 
 `verify.py`는 양쪽 서버에서 1,024차원 정규화 벡터, 배치 처리, 한국어에서 영어 문서 검색을 확인합니다. macOS에서 LaunchAgent와 훅을 설치했다면 `.venv/bin/python verify_autostart.py`로 소켓이 꺼져 있던 서버를 켜는지도 확인할 수 있습니다. 이 명령은 해당 LaunchAgent를 한 번 재등록합니다.
 
-API는 `/v1/models`와 `/v1/embeddings`를 제공하며, 요청 하나에 최대 64개 입력을 받아 각 입력을 최대 512토큰으로 자릅니다. 시작 오류는 macOS의 `launchd.log`, Linux의 `journalctl --user -u omp-harrier-embeddings.service`에서 확인할 수 있습니다.
+API는 `/v1/models`와 `/v1/embeddings`를 제공합니다. 요청 하나에 최대 64개 입력을 받고 각 입력은 최대 32,768토큰까지 처리합니다(초과분은 잘립니다). 512토큰 이하는 한 GPU 배치로 묶고, 512토큰을 넘는 입력은 각각 따로 처리한 뒤 요청 순서대로 반환합니다. `usage`는 패딩을 제외한 실제 처리 토큰 수입니다. 시작 오류는 macOS의 `launchd.log`, Linux의 `journalctl --user -u omp-harrier-embeddings.service`에서 확인할 수 있습니다.

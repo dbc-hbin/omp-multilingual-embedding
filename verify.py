@@ -10,7 +10,7 @@ URL = "http://127.0.0.1:8318/v1"
 MODEL = "microsoft/harrier-oss-v1-0.6b"
 
 
-def embed(texts):
+def embed(texts: list[str], *, expected_tokens: int | None = None) -> tuple[list[list[float]], float]:
     request = urllib.request.Request(
         URL + "/embeddings",
         data=json.dumps({"model": MODEL, "input": texts}).encode(),
@@ -21,7 +21,9 @@ def embed(texts):
         body = json.load(response)
     elapsed = time.perf_counter() - start
     assert body["model"] == MODEL, body["model"]
-    rows = sorted(body["data"], key=lambda row: row["index"])
+    if expected_tokens is not None:
+        assert body["usage"] == {"prompt_tokens": expected_tokens, "total_tokens": expected_tokens}, body["usage"]
+    rows = body["data"]
     assert [row["index"] for row in rows] == list(range(len(texts)))
     vectors = [row["embedding"] for row in rows]
     for vector in vectors:
@@ -29,6 +31,17 @@ def embed(texts):
         assert all(math.isfinite(value) for value in vector)
         assert abs(math.sqrt(sum(value * value for value in vector)) - 1) < 0.005
     return vectors, elapsed
+
+
+def verify_long_batch() -> None:
+    # Each repeated word is one Harrier token; each input also ends with one separator.
+    texts = [" hello", " hello" * 512, " world world", " world" * 520]
+    batched, _ = embed(texts, expected_tokens=1039)
+    for text, vector in zip(texts, batched, strict=True):
+        single, _ = embed([text])
+        cosine = sum(a * b for a, b in zip(vector, single[0], strict=True))
+        assert cosine > 0.99998, (len(text), cosine)
+    print("PASS: mixed short/long batch matches individual embeddings and counts unpadded tokens")
 
 
 if __name__ == "__main__":
@@ -54,13 +67,7 @@ if __name__ == "__main__":
     texts = ["맥에서 로컬 메모리 검색", "local memory search on Mac"]
     vectors, elapsed = embed(texts)
     print("API: 2 x 1024 normalized vectors; seconds:", round(elapsed, 3))
-    padded_texts = ["hello", "한국어 문서 검색", "A longer sentence with mixed padding."]
-    batched, _ = embed(padded_texts)
-    for text, vector in zip(padded_texts, batched):
-        single, _ = embed([text])
-        cosine = sum(a * b for a, b in zip(vector, single[0]))
-        assert cosine > 0.99998, (text, cosine)
-    print("PASS: mixed-length batch matches individual embeddings")
+    verify_long_batch()
     query, relevant, unrelated = embed([
         "맥에서 로컬 메모리 검색",
         "On a Mac, local memory search retrieves stored memories using a local text embedding model.",
