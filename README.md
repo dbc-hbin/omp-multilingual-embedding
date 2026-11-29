@@ -72,7 +72,7 @@ systemctl --user enable --now omp-harrier-embeddings.socket
 
 ## OMP 메모리 설정
 
-`$(omp config path)/config.yml`의 기존 항목에 다음 설정을 병합하고 OMP를 다시 여세요. 검색어에만 Harrier 검색 지시문을 붙이고, 저장된 메모리 원문에는 붙이지 않습니다.
+`$(omp config path)/config.yml`의 기존 항목에 다음 설정을 병합하고 OMP를 다시 여세요. 이전 설정에 `mnemopi.embeddingQueryPrefix`가 있다면 삭제하세요. 검색어를 접두사 없이 그대로 임베딩합니다.
 
 ```yaml
 memory:
@@ -80,7 +80,6 @@ memory:
 mnemopi:
   embeddingModel: microsoft/harrier-oss-v1-0.6b
   embeddingApiUrl: http://127.0.0.1:8318/v1
-  embeddingQueryPrefix: "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery: "
 ```
 
 다른 모델에서 전환할 때는 먼저 메모리 DB를 백업하세요. 모델 변경을 감지하면 Mnemopi가 해당 메모리 은행을 쓰기 모드로 열 때 벡터를 다시 생성합니다.

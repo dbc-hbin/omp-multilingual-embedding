@@ -62,8 +62,7 @@ if __name__ == "__main__":
         assert cosine > 0.99998, (text, cosine)
     print("PASS: mixed-length batch matches individual embeddings")
     query, relevant, unrelated = embed([
-        "Instruct: Given a web search query, retrieve relevant passages that answer the query\n"
-        "Query: 맥에서 로컬 메모리 검색",
+        "맥에서 로컬 메모리 검색",
         "On a Mac, local memory search retrieves stored memories using a local text embedding model.",
         "Tomatoes and basil grow best in a sunny garden with well-drained soil.",
     ])[0]
