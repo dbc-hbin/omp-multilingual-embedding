@@ -1,0 +1,8 @@
+[Unit]
+Description=OMP Harrier CUDA embedding server
+Requires=omp-harrier-embeddings.socket
+After=omp-harrier-embeddings.socket
+
+[Service]
+WorkingDirectory=%h/.local/share/omp-harrier-embeddings
+ExecStart="%h/.local/share/omp-harrier-embeddings/.venv/bin/uvicorn" server:app --fd 3
