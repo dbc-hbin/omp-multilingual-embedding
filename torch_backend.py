@@ -5,16 +5,19 @@ from transformers import AutoModel, AutoTokenizer
 from embedding_batches import Encoder, make_encoder
 
 
-class CudaUnavailableError(RuntimeError):
-    """CUDA or native BF16 support is missing."""
+class TorchGPUUnavailableError(RuntimeError):
+    """PyTorch cannot use a GPU for BF16 inference."""
 
 
-def load_cuda_encoder(model_id: str) -> Encoder:
-    """Load the official Harrier checkpoint in BF16 on the NVIDIA GPU."""
+def load_torch_encoder(model_id: str) -> Encoder:
+    """Load the official Harrier checkpoint in BF16 on a CUDA or ROCm GPU."""
+    # PyTorch exposes ROCm devices through the same torch.cuda API as NVIDIA devices.
     if not torch.cuda.is_available():
-        raise CudaUnavailableError("CUDA is unavailable; install the CUDA PyTorch build and an NVIDIA driver.")
+        raise TorchGPUUnavailableError(
+            "No CUDA or ROCm GPU is available; install the matching PyTorch build and GPU driver."
+        )
     if not torch.cuda.is_bf16_supported(including_emulation=False):
-        raise CudaUnavailableError("Harrier CUDA requires a GPU with native BF16 support.")
+        raise TorchGPUUnavailableError("Harrier requires a GPU with native BF16 support.")
 
     device = torch.device("cuda")
     tokenizer = AutoTokenizer.from_pretrained(model_id, padding_side="right")

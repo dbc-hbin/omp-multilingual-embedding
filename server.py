@@ -28,9 +28,9 @@ def load_encoder() -> Encoder:
 
         return load_mlx_encoder(MODEL)
     if sys.platform == "linux":
-        from cuda_backend import load_cuda_encoder
+        from torch_backend import load_torch_encoder
 
-        return load_cuda_encoder(MODEL)
+        return load_torch_encoder(MODEL)
     raise UnsupportedPlatformError(f"Unsupported platform for GPU embeddings: {sys.platform}")
 
 

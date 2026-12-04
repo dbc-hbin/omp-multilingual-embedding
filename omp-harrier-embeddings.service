@@ -1,5 +1,5 @@
 [Unit]
-Description=OMP Harrier CUDA embedding server
+Description=OMP Harrier Linux GPU embedding server
 Requires=omp-harrier-embeddings.socket
 After=omp-harrier-embeddings.socket
 

@@ -1,6 +1,6 @@
 # OMP Harrier Embeddings
 
-[Microsoft Harrier-OSS v1 0.6B](https://huggingface.co/microsoft/harrier-oss-v1-0.6b)로 OMP 메모리를 검색하는 로컬 임베딩 서버입니다. 공식 BF16 가중치를 그대로 쓰며, Apple Silicon macOS에서는 **MLX/Metal**, NVIDIA Linux에서는 **PyTorch/CUDA**로 실행합니다. 메모리 원문과 검색어는 로컬 서버에서 처리합니다.
+[Microsoft Harrier-OSS v1 0.6B](https://huggingface.co/microsoft/harrier-oss-v1-0.6b)로 OMP 메모리를 검색하는 로컬 임베딩 서버입니다. 공식 BF16 가중치를 그대로 쓰며, Apple Silicon macOS에서는 **MLX/Metal**, Linux에서는 NVIDIA GPU의 **PyTorch/CUDA** 또는 AMD Ryzen APU의 **PyTorch/ROCm**으로 실행합니다. 메모리 원문과 검색어는 로컬 서버에서 처리합니다.
 
 ## 모델 다운로드
 
@@ -18,14 +18,25 @@ uv pip install -r requirements.txt
 ./start.sh
 ```
 
-**Linux — NVIDIA CUDA**: 네이티브 BF16을 지원하는 GPU(Ampere 이상)와 CUDA 12.8을 지원하는 NVIDIA 드라이버가 필요합니다. 아래는 Linux x86-64용 설치 방법입니다. `systemd` 자동 시작을 쓸 경우 레포를 `$HOME/.local/share/omp-harrier-embeddings`에 클론하세요.
+Linux에서는 레포를 클론한 디렉터리에서 아래 명령을 실행합니다. `systemd` 자동 시작을 쓸 경우 레포를 `$HOME/.local/share/omp-harrier-embeddings`에 클론하세요.
+
+**Linux — NVIDIA CUDA**: 네이티브 BF16을 지원하는 GPU(Ampere 이상)와 CUDA 12.8을 지원하는 NVIDIA 드라이버가 필요합니다. 아래는 Linux x86-64용 설치 방법입니다.
 
 ```sh
-cd "$HOME/.local/share/omp-harrier-embeddings"
 uv venv --python 3.12
 uv pip install --torch-backend=cu128 -r requirements.txt
 ./start.sh
 ```
+
+**Linux — AMD Ryzen APU (ROCm)**: Linux x86-64, Python 3.12, [AMD ROCm 7.2.1 지원표](https://rocm.docs.amd.com/projects/radeon-ryzen/en/docs-7.2.1/docs/compatibility/compatibilityryz/native_linux/native_linux_compatibility.html)에 포함된 `gfx1150` 또는 `gfx1151` APU가 필요합니다. 먼저 AMD 가이드에 따라 [Ryzen용 Linux 드라이버와 ROCm](https://rocm.docs.amd.com/projects/radeon-ryzen/en/docs-7.2.1/docs/install/installryz/native_linux/install-ryzen.html)을 준비하세요.
+
+```sh
+uv venv --python 3.12
+uv pip install -r requirements-rocm.txt
+./start.sh
+```
+
+`requirements-rocm.txt`는 AMD가 제공하는 ROCm 7.2.1용 PyTorch 2.9.1을 설치합니다. CUDA용 의존성과 같은 가상환경에 섞지 마세요. 서버는 설치된 PyTorch 빌드에 맞춰 GPU를 사용하므로 별도 백엔드 옵션은 필요 없습니다.
 
 서버는 `127.0.0.1:8318`에만 바인딩합니다. 첫 실행은 Hugging Face에서 모델을 다운로드합니다. 자동 시작을 설정하기 전에 한 번 수동으로 실행해 다운로드가 끝나고 서버가 뜨는지 확인한 다음 `Ctrl+C`로 종료하세요.
 
@@ -91,6 +102,6 @@ curl -fsS http://127.0.0.1:8318/v1/models
 .venv/bin/python verify.py
 ```
 
-`verify.py`는 양쪽 서버에서 1,024차원 정규화 벡터, 배치 처리, 한국어에서 영어 문서 검색을 확인합니다. macOS에서 LaunchAgent와 훅을 설치했다면 `.venv/bin/python verify_autostart.py`로 소켓이 꺼져 있던 서버를 켜는지도 확인할 수 있습니다. 이 명령은 해당 LaunchAgent를 한 번 재등록합니다.
+`verify.py`는 백엔드와 관계없이 1,024차원 정규화 벡터, 배치 처리, 한국어에서 영어 문서 검색을 확인합니다. macOS에서 LaunchAgent와 훅을 설치했다면 `.venv/bin/python verify_autostart.py`로 소켓이 꺼져 있던 서버를 켜는지도 확인할 수 있습니다. 이 명령은 해당 LaunchAgent를 한 번 재등록합니다.
 
 API는 `/v1/models`와 `/v1/embeddings`를 제공합니다. 요청 하나에 최대 64개 입력을 받고 각 입력은 최대 32,768토큰까지 처리합니다(초과분은 잘립니다). 512토큰 이하는 한 GPU 배치로 묶고, 512토큰을 넘는 입력은 각각 따로 처리한 뒤 요청 순서대로 반환합니다. `usage`는 패딩을 제외한 실제 처리 토큰 수입니다. 시작 오류는 macOS의 `launchd.log`, Linux의 `journalctl --user -u omp-harrier-embeddings.service`에서 확인할 수 있습니다.
