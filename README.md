@@ -69,6 +69,8 @@ plutil -replace StandardErrorPath -string "$repo/launchd.log" "$plist"
 launchctl bootstrap "gui/$(id -u)" "$plist"
 ```
 
+이미 운영 중인 8318 서버를 Q8로 바꾸려면 [Q8 준비·전환·복구 방법](Q8.md)을 따르세요. 모델 ID와 소켓은 바꾸지 않습니다.
+
 ### Linux: systemd 사용자 소켓
 
 수동 실행을 종료한 뒤, `$HOME/.local/share/omp-harrier-embeddings`에서 실행합니다. `.service`가 아니라 `.socket`을 활성화하면 첫 요청까지 GPU를 점유하지 않습니다.

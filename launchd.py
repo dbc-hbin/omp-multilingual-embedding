@@ -1,10 +1,15 @@
+import argparse
 import ctypes
 import socket
+from pathlib import Path
 
 import uvicorn
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Serve Harrier on the launchd Embeddings socket")
+    parser.add_argument("--q8", type=Path, metavar="CHECKPOINT", help="use a prepared local Q8 checkpoint")
+    args = parser.parse_args()
     lib = ctypes.CDLL("/usr/lib/libSystem.B.dylib")
     lib.launch_activate_socket.argtypes = [
         ctypes.c_char_p,
@@ -24,4 +29,11 @@ if __name__ == "__main__":
     lib.free.restype = None
     lib.free(fds)
     listener = socket.socket(fileno=fd)
-    uvicorn.Server(uvicorn.Config("server:app", log_level="warning")).run(sockets=[listener])
+    if args.q8 is None:
+        app = "server:app"
+    else:
+        from embedding_api import create_app
+        from mlx_q8 import load_q8_encoder
+
+        app = create_app(load_q8_encoder(args.q8))
+    uvicorn.Server(uvicorn.Config(app, log_level="warning")).run(sockets=[listener])

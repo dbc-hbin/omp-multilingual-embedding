@@ -45,6 +45,11 @@ def verify_long_batch() -> None:
 
 
 if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Verify a local Harrier embeddings server")
+    parser.add_argument("--port", type=int, default=8318)
+    URL = f"http://127.0.0.1:{parser.parse_args().port}/v1"
     if sys.platform == "darwin":
         import mlx.core as mx
 
